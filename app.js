@@ -1055,8 +1055,12 @@ function recordDividendFromSchedule(code, exDate) {
 function deleteDividendRecord(id) {
   const d = dividends.find(x => x.id === id);
   if (!d) return;
-  if (!confirm(`確定刪除 ${d.date} ${d.name} +$${fmt(d.total)} 的配息記錄？`)) return;
+  if (!confirm(`確定刪除 ${d.date} ${d.name} +${fmt(d.total)} 的配息記錄？`)) return;
   dividends = dividends.filter(x => x.id !== id);
+  upcomingDivSchedule = upcomingDivSchedule.map(e =>
+    (e.code === d.code && e.payDate === d.date) ? { ...e, recorded: false, recordedShares: undefined } : e
+  );
+  save('fin_upcoming_divs_v2', upcomingDivSchedule);
   persistStock();
   renderInvest();
 }
