@@ -328,7 +328,10 @@ async function cloudLoad() {
     save('fin_fx_rates',              fxRates);
     if (fxUpdated) save('fin_fx_updated', fxUpdated);
     save('fin_drip',                  dripRecords);
-    save('fin_upcoming_div_schedule', upcomingDivSchedule);
+    save('fin_upcoming_divs_v2',      upcomingDivSchedule);
+    // 雲端的股價與配息提醒可能是舊的：重新套用 prices.js 並重算提醒（保留已記錄狀態）
+    applyExternalPrices();
+    initUpcomingDivSchedule();
     setSyncStatus('ok');
     renderAll();
     if (typeof renderFx                === 'function') renderFx();
