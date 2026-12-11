@@ -22,6 +22,7 @@ finance-tracker/
 - 修改後 `git add` → `commit` → `git push origin main`，GitHub Pages 約 1～2 分鐘更新；使用者需 `Ctrl+Shift+R` 強制重整（手機易卡舊快取）。
 - 這台電腦沒有 Node/Python，無法用 `node --check` 檢查語法；可在瀏覽器 `javascript_tool` 用 `new Function(src)` 驗證片段。
 - commit 訊息結尾加 `Co-Authored-By` 行。
+- **改動 `app.js` / `style.css` / `firebase-config.js` 時，要同步把 `index.html` 裡這三個檔案網址的 `?v=YYYYMMDD` 改成當天日期**，否則瀏覽器（尤其手機）會讀到 10 分鐘快取的舊檔，造成「網站沒更新」。`prices.js` 由排程覆寫，不加版本號。
 
 ## 雲端同步（Firestore）
 - 同步單位是「整包資料」，`cloudSave()` 一次寫入所有資料集，`cloudLoad()`（登入後觸發）以雲端為準覆蓋本機。
