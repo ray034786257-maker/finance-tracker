@@ -1950,6 +1950,30 @@ document.addEventListener('DOMContentLoaded', ()=>{
       document.getElementById('dividend-overlay').classList.add('hidden');
   });
 
+  // 輸入股票代號 → 自動帶出名稱（常用清單 → 過去交易／股息記錄 → 查不到則手動輸入）
+  const lookupStockName = code => DRIP_STOCKS[code]
+    || stockTxs.find(t => t.code === code)?.name
+    || dividends.find(d => d.code === code)?.name
+    || '';
+  [['st-code', 'st-name'], ['div-code', 'div-name']].forEach(([codeId, nameId]) => {
+    const codeEl = document.getElementById(codeId);
+    const nameEl = document.getElementById(nameId);
+    codeEl.addEventListener('input', () => {
+      const code  = codeEl.value.trim().toUpperCase();
+      const found = lookupStockName(code);
+      if (found) {
+        nameEl.value = found;
+        nameEl.dataset.auto = '1';
+        nameEl.placeholder = '';
+      } else if (nameEl.dataset.auto === '1' || !nameEl.value) {
+        nameEl.value = '';
+        nameEl.dataset.auto = '';
+        nameEl.placeholder = code ? '查無此代號，請手動輸入' : '輸入代號後自動帶入';
+      }
+    });
+    nameEl.addEventListener('input', () => { nameEl.dataset.auto = ''; });
+  });
+
   // 確認新增交易
   document.getElementById('stock-tx-confirm').addEventListener('click', () => {
     const code   = document.getElementById('st-code').value.trim().toUpperCase();
