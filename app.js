@@ -345,6 +345,8 @@ async function cloudLoad() {
     console.error('[cloudLoad]', e);
     setSyncStatus('error');
     showToast('雲端讀取失敗：' + e.message + '（為保護資料，本次不會上傳）', 8000);
+  } finally {
+    autoRefreshPricesIfStale();
   }
 }
 
@@ -1504,7 +1506,16 @@ async function fetchDividendInfo(code) {
   return { lastDiv, timesPerYear, frequency };
 }
 
-async function refreshPrices() {
+// 開啟網站時若股價不是今天的，自動更新一次（每個分頁只嘗試一次）
+let _autoPriceTried = false;
+function autoRefreshPricesIfStale() {
+  if (_autoPriceTried) return;
+  if ((window.PRICES_UPDATED || '').slice(0, 10) === today()) return;
+  _autoPriceTried = true;
+  refreshPrices(true);
+}
+
+async function refreshPrices(auto = false) {
   const btn = document.getElementById('btn-refresh-prices');
   if (btn) { btn.textContent = '🔄 更新中…'; btn.disabled = true; }
 
@@ -1633,7 +1644,10 @@ async function refreshPrices() {
   if (btn) { btn.textContent = '🔄 更新股價'; btn.disabled = false; }
 
   if (successCount === 0 && !divUpdated) {
-    alert('無法取得資料\n\n可能原因：\n• 網路或 CORS 問題\n• 假日且尚無收盤資料\n\n請稍後再試');
+    if (auto) showToast('股價自動更新失敗，可稍後按「更新股價」重試', 5000);
+    else alert('無法取得資料\n\n可能原因：\n• 網路或 CORS 問題\n• 假日且尚無收盤資料\n\n請稍後再試');
+  } else if (auto && successCount > 0) {
+    showToast('已自動更新股價');
   }
 
   // 查詢 TWSE 未來 90 天確認除息公告，有新資料時顯示提示
@@ -2119,7 +2133,9 @@ document.addEventListener('DOMContentLoaded', ()=>{
   migrateDripTxNotes();
   renderDrip();
   renderAll();
-  // 雲端同步由 firebase-config.js 的 onAuthStateChanged 觸發
+  // 雲端同步由 firebase-config.js 的 onAuthStateChanged 觸發（cloudLoad 結束後會自動更新股價）
+  // 本機 file:// 模式沒有雲端載入，直接檢查股價是否過期
+  if (!window.cloudSync) autoRefreshPricesIfStale();
 });
 
 // ── 刪除記錄 ─────────────────────────────────────────────
