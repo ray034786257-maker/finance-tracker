@@ -105,7 +105,9 @@ window.PRICES_UPDATED    = "YYYY-MM-DD HH:MM"
 - 更新排程時需同時更新 `STOCK_PREV_PRICES`（昨收）才能顯示今日漲跌幅
 
 ## 每日排程
-- **daily-stock-price-update**：每天 09:00 自動查詢股價並更新 `prices.js`（會覆寫整個檔案，手動修改 `prices.js` 時注意排程是否已更新過）
+- ⚠️ 原本的 **daily-stock-price-update** 排程已不存在（2026-12 檢查時本機、雲端、session 排程皆為空），`prices.js` 股價停在 2026-10-23，不要再假設它會自動更新。
+- 股價改由網站自己更新：開啟頁面時若 `PRICES_UPDATED` 不是今天，`autoRefreshPricesIfStale()` 會靜默執行 `refreshPrices(true)`（網頁版在 `cloudLoad` 結束後觸發，本機版在載入時觸發）。
+- `applyExternalPrices()` 會比較 `prices.js` 與手動／自動更新時間（`fin_prices_updated`），較新者為準；不要改回「prices.js 永遠覆蓋」。
 - `prices.js` 的 `UPCOMING_DIVIDENDS`（已確認的除息資料）原則上每月更新；手動更新配息時，需用網路搜尋核對除息日、發放日、金額
 
 ## 新增月份資料的方式
