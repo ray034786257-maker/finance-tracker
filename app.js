@@ -275,6 +275,7 @@ function cloudSave(force = false) {
     window.cloudSync.save('fxUpdated',           _fxUpdated),
     window.cloudSync.save('dripRecords',         _dripRecords),
     window.cloudSync.save('upcomingDivSchedule', _upcomingDivSchedule),
+    window.cloudSync.save('pricesUpdated',       load('fin_prices_updated', null)),
     window.cloudSync.save('_meta', { lastModified: Date.now() }),
   ]).then(() => setSyncStatus('ok'))
     .catch(e => { console.error('[cloudSave]', e); setSyncStatus('error'); showToast('雲端儲存失敗：' + e.message, 8000); });
@@ -329,6 +330,9 @@ async function cloudLoad() {
     if (fxUpdated) save('fin_fx_updated', fxUpdated);
     save('fin_drip',                  dripRecords);
     save('fin_upcoming_divs_v2',      upcomingDivSchedule);
+    if (data.pricesUpdated && data.pricesUpdated > (load('fin_prices_updated', '') || '')) {
+      save('fin_prices_updated', data.pricesUpdated);
+    }
     // 雲端的股價與配息提醒可能是舊的：重新套用 prices.js 並重算提醒（保留已記錄狀態）
     applyExternalPrices();
     initUpcomingDivSchedule();
@@ -436,9 +440,15 @@ let stockDividends = load('fin_stock_dividends_v3', null);  // 配息資訊（v2
 // 從 prices.js 自動載入最新股價與預設配息資料
 function applyExternalPrices() {
   if (!window.STOCK_PRICES) return;
-  Object.entries(window.STOCK_PRICES).forEach(([code, price]) => {
-    stockPrices[code] = price;
-  });
+  // prices.js 與「手動更新股價」比時間，誰新用誰（避免舊的 prices.js 蓋掉剛更新的股價）
+  if (!window.PRICES_FILE_UPDATED) window.PRICES_FILE_UPDATED = window.PRICES_UPDATED || '';
+  const manualUpdated = load('fin_prices_updated', null);
+  const fileIsNewer = !manualUpdated || window.PRICES_FILE_UPDATED >= manualUpdated;
+  if (fileIsNewer) {
+    Object.entries(window.STOCK_PRICES).forEach(([code, price]) => {
+      stockPrices[code] = price;
+    });
+  }
   // prices.js 的 lastDiv 永遠覆蓋 localStorage 舊值（prices.js 由排程維護，最新）
   if (window.STOCK_DIVIDENDS) {
     if (!stockDividends) stockDividends = {};
@@ -450,9 +460,7 @@ function applyExternalPrices() {
       }
     });
   }
-  // 若有手動更新記錄，優先顯示手動更新時間而非 prices.js 靜態時間
-  const manualUpdated = load('fin_prices_updated', null);
-  if (manualUpdated) window.PRICES_UPDATED = manualUpdated;
+  window.PRICES_UPDATED = fileIsNewer ? window.PRICES_FILE_UPDATED : manualUpdated;
   persistStock();
 }
 
@@ -1239,7 +1247,9 @@ function renderInvest() {
   document.getElementById('prices-update-time').textContent =
     window.PRICES_UPDATED || '尚未更新';
   document.getElementById('prices-update-note').textContent =
-    window.PRICES_UPDATED && window.PRICES_UPDATED !== '尚未更新' ? '✅ 今日已更新' : '';
+    !window.PRICES_UPDATED || window.PRICES_UPDATED === '尚未更新' ? ''
+      : window.PRICES_UPDATED.slice(0, 10) === today() ? '✅ 今日已更新'
+      : '⚠️ 股價不是今天的，請按「更新股價」';
 
   // 不配息股票清單（累積型 ETF）
   const NON_DIV_STOCKS = new Set(['009816']);
