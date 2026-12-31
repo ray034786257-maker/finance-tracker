@@ -930,16 +930,19 @@ function buildScheduleFromPatterns() {
   Object.entries(STOCK_DIV_PATTERNS).forEach(([code, cfg]) => {
     if (!cfg.lastEx) return;
     const confirmedEntry = confirmedList.find(e => e.code === code);
-    const baseEx  = confirmedEntry ? confirmedEntry.exDate : cfg.lastEx;
-    const nextExD = new Date(baseEx);
-    nextExD.setDate(nextExD.getDate() + cfg.intervalDays);
-    const nextPayD = new Date(nextExD);
-    nextPayD.setDate(nextPayD.getDate() + cfg.payOffset);
-    const nextExStr = _fmtD(nextExD);
-    // 若推算出的日期剛好是已確認的項目，不重複加入
-    if (confirmedExKeys.has(`${code}_${nextExStr}`)) return;
-    if (nextExD >= today) {
-      schedule.push({ code, name: cfg.name, exDate: nextExStr, payDate: _fmtD(nextPayD), perShare: cfg.lastPerShare, confirmed: false });
+    const baseEx = confirmedEntry ? confirmedEntry.exDate : cfg.lastEx;
+    // 逐期往後推算：已除息但尚未發放的期別也保留（才能記錄配息），推到第一個尚未除息的期別為止
+    const cursor = new Date(baseEx);
+    for (let k = 0; k < 4; k++) {
+      cursor.setDate(cursor.getDate() + cfg.intervalDays);
+      const exD  = new Date(cursor);
+      const payD = new Date(exD);
+      payD.setDate(payD.getDate() + cfg.payOffset);
+      const exStr = _fmtD(exD);
+      if (payD >= today && !confirmedExKeys.has(`${code}_${exStr}`)) {
+        schedule.push({ code, name: cfg.name, exDate: exStr, payDate: _fmtD(payD), perShare: cfg.lastPerShare, confirmed: false });
+      }
+      if (exD >= today) break;
     }
   });
 
