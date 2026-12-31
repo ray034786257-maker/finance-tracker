@@ -925,6 +925,23 @@ body {
 .drip-analysis-row:last-child { border-bottom: none; }
 
 /* 本金回收率表格 */
+/* 各股累計配息 */
+.div-sum-head, .div-sum-row {
+  display: grid;
+  grid-template-columns: 1.8fr 0.7fr 1.2fr 0.7fr;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 9px 4px;
+  font-size: 13px;
+}
+.div-sum-head { font-size: 11px; font-weight: 700; color: var(--text3); padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.div-sum-row { border-bottom: 1px solid var(--border); }
+.div-sum-row:last-child { border-bottom: none; }
+.div-sum-total { font-weight: 700; }
+.div-sum-bar { grid-column: 1 / -1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.div-sum-bar span { display: block; height: 100%; background: var(--income-fg, #16a34a); }
+.div-sum-years { grid-column: 1 / -1; font-size: 11px; color: var(--text3); }
+
 .drip-recovery-head, .drip-recovery-row {
   display: grid;
   grid-template-columns: 1.3fr 0.9fr 2fr 0.7fr 0.7fr 0.7fr;

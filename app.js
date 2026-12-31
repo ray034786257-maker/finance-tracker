@@ -1144,6 +1144,44 @@ async function fetchAndUpdateDividendSchedule() {
 }
 
 // ── 投資追蹤渲染 ─────────────────────────────────────────
+// 各股累計配息：次數、金額、佔比、各年度明細（含目前持有但尚無配息的股票）
+function renderDividendByStock() {
+  const el = document.getElementById('div-by-stock-rows');
+  if (!el) return;
+  const by = {};
+  dividends.forEach(d => {
+    const b = by[d.code] || (by[d.code] = { name: d.name, total: 0, count: 0, years: {} });
+    const y = (d.date || '').slice(0, 4);
+    b.total += d.total || 0;
+    b.count++;
+    b.years[y] = (b.years[y] || 0) + (d.total || 0);
+  });
+  Object.entries(calcHoldings()).forEach(([code, h]) => {
+    if (!by[code]) by[code] = { name: h.name, total: 0, count: 0, years: {} };
+  });
+  const rows  = Object.entries(by).sort((a, b) => b[1].total - a[1].total);
+  const grand = rows.reduce((s, [, b]) => s + b.total, 0);
+  const cnt   = rows.reduce((s, [, b]) => s + b.count, 0);
+  if (!rows.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;padding:8px 0">尚無股息記錄</div>';
+    return;
+  }
+  el.innerHTML = rows.map(([code, b]) => {
+    const pct = grand > 0 ? b.total / grand * 100 : 0;
+    const yrs = Object.entries(b.years).sort().map(([y, v]) => `${y} ${fmt(v)}`).join(' ・ ');
+    return `<div class="div-sum-row">
+      <div><div class="stock-name">${esc(b.name)}</div><div class="stock-code">${esc(code)}</div></div>
+      <div>${b.count ? b.count + ' 次' : '—'}</div>
+      <div style="font-weight:700;color:var(--income-fg)">${b.total ? fmt(b.total) : '—'}</div>
+      <div>${b.total ? pct.toFixed(1) + '%' : '—'}</div>
+      ${b.total ? `<div class="div-sum-bar"><span style="width:${pct}%"></span></div>` : ''}
+      ${yrs ? `<div class="div-sum-years">${yrs}</div>` : ''}
+    </div>`;
+  }).join('') + `<div class="div-sum-row div-sum-total">
+      <div>合計</div><div>${cnt} 次</div><div style="color:var(--income-fg)">${fmt(grand)}</div><div></div>
+    </div>`;
+}
+
 function renderInvest() {
   const holdings = calcHoldings();
   const realized = calcRealizedPnl();
@@ -1235,6 +1273,8 @@ function renderInvest() {
       <button class="btn-icon-del" onclick="deleteDividendRecord('${d.id}')" title="刪除此筆配息記錄">×</button>
     </div>`
   ).join('') : '<div style="color:var(--text3);font-size:13px;padding:8px 0">尚無股息記錄</div>';
+
+  renderDividendByStock();
 
   // 已實現損益
   const realEl = document.getElementById('realized-list');
